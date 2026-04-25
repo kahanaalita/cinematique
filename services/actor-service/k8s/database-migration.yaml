@@ -1,0 +1,76 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: actor-service-db-migration
+  namespace: cinematique-prod
+spec:
+  template:
+    spec:
+      containers:
+      - name: postgres-migration
+        image: postgres:13-alpine
+        env:
+        - name: PGPASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: postgres-secret
+              key: password
+        - name: PGHOST
+          value: "postgres-service"
+        - name: PGUSER
+          valueFrom:
+            secretKeyRef:
+              name: postgres-secret
+              key: username
+        - name: PGDATABASE
+          value: "cinematheque"
+        command:
+        - /bin/sh
+        - -c
+        - |
+          # Создание таблицы actors если она не существует
+          psql <<EOF
+          CREATE TABLE IF NOT EXISTS actors (
+              id VARCHAR(255) PRIMARY KEY,
+              name VARCHAR(255) NOT NULL,
+              biography TEXT,
+              birth_date TIMESTAMP,
+              created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+              updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+          );
+
+          -- Создание индексов
+          CREATE INDEX IF NOT EXISTS idx_actors_name ON actors(name);
+          CREATE INDEX IF NOT EXISTS idx_actors_birth_date ON actors(birth_date);
+          CREATE INDEX IF NOT EXISTS idx_actors_created_at ON actors(created_at);
+
+          -- Создание таблицы для связи actors-movies (many-to-many)
+          CREATE TABLE IF NOT EXISTS actor_movies (
+              actor_id VARCHAR(255) REFERENCES actors(id) ON DELETE CASCADE,
+              movie_id VARCHAR(255) NOT NULL,
+              role VARCHAR(100),
+              created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+              PRIMARY KEY (actor_id, movie_id)
+          );
+
+          -- Индексы для связи
+          CREATE INDEX IF NOT EXISTS idx_actor_movies_actor_id ON actor_movies(actor_id);
+          CREATE INDEX IF NOT EXISTS idx_actor_movies_movie_id ON actor_movies(movie_id);
+
+          -- Обновление updated_at при изменении записи
+          CREATE OR REPLACE FUNCTION update_actors_updated_at_column()
+          RETURNS TRIGGER AS \$\$
+          BEGIN
+              NEW.updated_at = CURRENT_TIMESTAMP;
+              RETURN NEW;
+          END;
+          \$\$ language 'plpgsql';
+
+          CREATE TRIGGER update_actors_updated_at 
+              BEFORE UPDATE ON actors 
+              FOR EACH ROW 
+              EXECUTE FUNCTION update_actors_updated_at_column();
+
+          EOF
+      restartPolicy: OnFailure
+  backoffLimit: 3

@@ -1,0 +1,527 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: user-service
+  namespace: cinematique
+  labels:
+    app.kubernetes.io/name: user-service
+    app.kubernetes.io/part-of: cinematique
+    app.kubernetes.io/component: user-service
+    app.kubernetes.io/version: v1.0.0
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: user-service
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: user-service
+        app.kubernetes.io/part-of: cinematique
+        app.kubernetes.io/component: user-service
+    spec:
+      serviceAccountName: cinematique-service-account
+      containers:
+      - name: user-service
+        image: cinematique/user-service:v1.0.0
+        ports:
+        - containerPort: 8081
+          protocol: TCP
+        env:
+        - name: CONFIG_PATH
+          value: "/etc/config/config.yaml"
+        - name: SECRETS_PATH
+          value: "/etc/secrets"
+        volumeMounts:
+        - name: config-volume
+          mountPath: /etc/config
+        - name: secrets-volume
+          mountPath: /etc/secrets
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8081
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 8081
+          initialDelaySeconds: 5
+          periodSeconds: 5
+      volumes:
+      - name: config-volume
+        configMap:
+          name: user-service-config
+      - name: secrets-volume
+        secret:
+          secretName: user-service-secrets
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: auth-service
+  namespace: cinematique
+  labels:
+    app.kubernetes.io/name: auth-service
+    app.kubernetes.io/part-of: cinematique
+    app.kubernetes.io/component: auth-service
+    app.kubernetes.io/version: v1.0.0
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: auth-service
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: auth-service
+        app.kubernetes.io/part-of: cinematique
+        app.kubernetes.io/component: auth-service
+    spec:
+      serviceAccountName: cinematique-service-account
+      containers:
+      - name: auth-service
+        image: cinematique/auth-service:v1.0.0
+        ports:
+        - containerPort: 8082
+          protocol: TCP
+        env:
+        - name: CONFIG_PATH
+          value: "/etc/config/config.yaml"
+        - name: SECRETS_PATH
+          value: "/etc/secrets"
+        volumeMounts:
+        - name: config-volume
+          mountPath: /etc/config
+        - name: secrets-volume
+          mountPath: /etc/secrets
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8082
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 8082
+          initialDelaySeconds: 5
+          periodSeconds: 5
+      volumes:
+      - name: config-volume
+        configMap:
+          name: auth-service-config
+      - name: secrets-volume
+        secret:
+          secretName: auth-service-secrets
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: movie-service
+  namespace: cinematique
+  labels:
+    app.kubernetes.io/name: movie-service
+    app.kubernetes.io/part-of: cinematique
+    app.kubernetes.io/component: movie-service
+    app.kubernetes.io/version: v1.0.0
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: movie-service
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: movie-service
+        app.kubernetes.io/part-of: cinematique
+        app.kubernetes.io/component: movie-service
+    spec:
+      serviceAccountName: cinematique-service-account
+      containers:
+      - name: movie-service
+        image: cinematique/movie-service:v1.0.0
+        ports:
+        - containerPort: 8083
+          protocol: TCP
+        env:
+        - name: CONFIG_PATH
+          value: "/etc/config/config.yaml"
+        - name: SECRETS_PATH
+          value: "/etc/secrets"
+        volumeMounts:
+        - name: config-volume
+          mountPath: /etc/config
+        - name: secrets-volume
+          mountPath: /etc/secrets
+        resources:
+          requests:
+            cpu: 200m
+            memory: 256Mi
+          limits:
+            cpu: 1000m
+            memory: 1Gi
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8083
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 8083
+          initialDelaySeconds: 5
+          periodSeconds: 5
+      volumes:
+      - name: config-volume
+        configMap:
+          name: movie-service-config
+      - name: secrets-volume
+        secret:
+          secretName: movie-service-secrets
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: actor-service
+  namespace: cinematique
+  labels:
+    app.kubernetes.io/name: actor-service
+    app.kubernetes.io/part-of: cinematique
+    app.kubernetes.io/component: actor-service
+    app.kubernetes.io/version: v1.0.0
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: actor-service
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: actor-service
+        app.kubernetes.io/part-of: cinematique
+        app.kubernetes.io/component: actor-service
+    spec:
+      serviceAccountName: cinematique-service-account
+      containers:
+      - name: actor-service
+        image: cinematique/actor-service:v1.0.0
+        ports:
+        - containerPort: 8084
+          protocol: TCP
+        env:
+        - name: CONFIG_PATH
+          value: "/etc/config/config.yaml"
+        - name: SECRETS_PATH
+          value: "/etc/secrets"
+        volumeMounts:
+        - name: config-volume
+          mountPath: /etc/config
+        - name: secrets-volume
+          mountPath: /etc/secrets
+        resources:
+          requests:
+            cpu: 200m
+            memory: 256Mi
+          limits:
+            cpu: 1000m
+            memory: 1Gi
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8084
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 8084
+          initialDelaySeconds: 5
+          periodSeconds: 5
+      volumes:
+      - name: config-volume
+        configMap:
+          name: actor-service-config
+      - name: secrets-volume
+        secret:
+          secretName: actor-service-secrets
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: search-service
+  namespace: cinematique
+  labels:
+    app.kubernetes.io/name: search-service
+    app.kubernetes.io/part-of: cinematique
+    app.kubernetes.io/component: search-service
+    app.kubernetes.io/version: v1.0.0
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: search-service
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: search-service
+        app.kubernetes.io/part-of: cinematique
+        app.kubernetes.io/component: search-service
+    spec:
+      serviceAccountName: cinematique-service-account
+      containers:
+      - name: search-service
+        image: cinematique/search-service:v1.0.0
+        ports:
+        - containerPort: 8085
+          protocol: TCP
+        env:
+        - name: CONFIG_PATH
+          value: "/etc/config/config.yaml"
+        - name: SECRETS_PATH
+          value: "/etc/secrets"
+        volumeMounts:
+        - name: config-volume
+          mountPath: /etc/config
+        - name: secrets-volume
+          mountPath: /etc/secrets
+        resources:
+          requests:
+            cpu: 300m
+            memory: 512Mi
+          limits:
+            cpu: 1500m
+            memory: 2Gi
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8085
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 8085
+          initialDelaySeconds: 5
+          periodSeconds: 5
+      volumes:
+      - name: config-volume
+        configMap:
+          name: search-service-config
+      - name: secrets-volume
+        secret:
+          secretName: search-service-secrets
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: analytics-service
+  namespace: cinematique
+  labels:
+    app.kubernetes.io/name: analytics-service
+    app.kubernetes.io/part-of: cinematique
+    app.kubernetes.io/component: analytics-service
+    app.kubernetes.io/version: v1.0.0
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: analytics-service
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: analytics-service
+        app.kubernetes.io/part-of: cinematique
+        app.kubernetes.io/component: analytics-service
+    spec:
+      serviceAccountName: cinematique-service-account
+      containers:
+      - name: analytics-service
+        image: cinematique/analytics-service:v1.0.0
+        ports:
+        - containerPort: 8086
+          protocol: TCP
+        env:
+        - name: CONFIG_PATH
+          value: "/etc/config/config.yaml"
+        - name: SECRETS_PATH
+          value: "/etc/secrets"
+        volumeMounts:
+        - name: config-volume
+          mountPath: /etc/config
+        - name: secrets-volume
+          mountPath: /etc/secrets
+        resources:
+          requests:
+            cpu: 500m
+            memory: 1Gi
+          limits:
+            cpu: 2000m
+            memory: 4Gi
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8086
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 8086
+          initialDelaySeconds: 5
+          periodSeconds: 5
+      volumes:
+      - name: config-volume
+        configMap:
+          name: analytics-service-config
+      - name: secrets-volume
+        secret:
+          secretName: analytics-service-secrets
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: content-service
+  namespace: cinematique
+  labels:
+    app.kubernetes.io/name: content-service
+    app.kubernetes.io/part-of: cinematique
+    app.kubernetes.io/component: content-service
+    app.kubernetes.io/version: v1.0.0
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: content-service
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: content-service
+        app.kubernetes.io/part-of: cinematique
+        app.kubernetes.io/component: content-service
+    spec:
+      serviceAccountName: cinematique-service-account
+      containers:
+      - name: content-service
+        image: cinematique/content-service:v1.0.0
+        ports:
+        - containerPort: 8087
+          protocol: TCP
+        env:
+        - name: CONFIG_PATH
+          value: "/etc/config/config.yaml"
+        - name: SECRETS_PATH
+          value: "/etc/secrets"
+        volumeMounts:
+        - name: config-volume
+          mountPath: /etc/config
+        - name: secrets-volume
+          mountPath: /etc/secrets
+        resources:
+          requests:
+            cpu: 200m
+            memory: 256Mi
+          limits:
+            cpu: 1000m
+            memory: 1Gi
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8087
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 8087
+          initialDelaySeconds: 5
+          periodSeconds: 5
+      volumes:
+      - name: config-volume
+        configMap:
+          name: content-service-config
+      - name: secrets-volume
+        secret:
+          secretName: content-service-secrets
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-gateway
+  namespace: cinematique
+  labels:
+    app.kubernetes.io/name: api-gateway
+    app.kubernetes.io/part-of: cinematique
+    app.kubernetes.io/component: api-gateway
+    app.kubernetes.io/version: v1.0.0
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: api-gateway
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: api-gateway
+        app.kubernetes.io/part-of: cinematique
+        app.kubernetes.io/component: api-gateway
+    spec:
+      serviceAccountName: cinematique-service-account
+      containers:
+      - name: api-gateway
+        image: cinematique/api-gateway:v1.0.0
+        ports:
+        - containerPort: 8080
+          protocol: TCP
+        env:
+        - name: CONFIG_PATH
+          value: "/etc/config/config.yaml"
+        - name: SECRETS_PATH
+          value: "/etc/secrets"
+        volumeMounts:
+        - name: config-volume
+          mountPath: /etc/config
+        - name: secrets-volume
+          mountPath: /etc/secrets
+        resources:
+          requests:
+            cpu: 200m
+            memory: 256Mi
+          limits:
+            cpu: 1000m
+            memory: 1Gi
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8080
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 8080
+          initialDelaySeconds: 5
+          periodSeconds: 5
+      volumes:
+      - name: config-volume
+        configMap:
+          name: api-gateway-config
+      - name: secrets-volume
+        secret:
+          secretName: api-gateway-secrets

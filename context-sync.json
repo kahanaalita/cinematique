@@ -1,0 +1,20 @@
+{
+  "tasks": {
+    "task-1": {
+      "status": "pending",
+      "file": "services/actor-service/cmd/server/main.go",
+      "progress": "Ожидание"
+    },
+    "task-2": {
+      "status": "pending",
+      "file": "services/analytics-service/internal/analytics/service/analytics_service.go",
+      "progress": "Ожидание"
+    },
+    "task-3": {
+      "status": "pending",
+      "file": "k8s/deployments.yaml",
+      "progress": "Ожидание"
+    }
+  },
+  "last_updated": "2026-03-05T10:00:00Z"
+}

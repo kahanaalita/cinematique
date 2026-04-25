@@ -1,0 +1,266 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cinematique-config
+  namespace: cinematique
+  labels:
+    app.kubernetes.io/name: cinematique-config
+    app.kubernetes.io/part-of: cinematique
+    app.kubernetes.io/managed-by: kubectl
+data:
+  database.host: "postgres.cinematique.svc.cluster.local"
+  database.port: "5432"
+  database.name: "cinematique"
+  redis.host: "redis.cinematique.svc.cluster.local"
+  redis.port: "6379"
+  kafka.bootstrap: "kafka.cinematique.svc.cluster.local:9092"
+  log.level: "info"
+  server.port: "8080"
+  metrics.enabled: "true"
+  tracing.enabled: "true"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: user-service-config
+  namespace: cinematique
+  labels:
+    app.kubernetes.io/name: user-service-config
+    app.kubernetes.io/part-of: cinematique
+    app.kubernetes.io/component: user-service
+data:
+  service.name: "user-service"
+  service.port: "8081"
+  database.host: "postgres.cinematique.svc.cluster.local"
+  database.port: "5432"
+  database.name: "cinematique_users"
+  jwt.secret: "change-me-in-production"
+  jwt.expiration: "24h"
+  bcrypt.cost: "12"
+  rate.limit.requests: "100"
+  rate.limit.window: "1m"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: auth-service-config
+  namespace: cinematique
+  labels:
+    app.kubernetes.io/name: auth-service-config
+    app.kubernetes.io/part-of: cinematique
+    app.kubernetes.io/component: auth-service
+data:
+  service.name: "auth-service"
+  service.port: "8082"
+  database.host: "postgres.cinematique.svc.cluster.local"
+  database.port: "5432"
+  database.name: "cinematique_auth"
+  jwt.secret: "change-me-in-production"
+  jwt.expiration: "24h"
+  jwt.refresh.expiration: "168h"
+  bcrypt.cost: "12"
+  keycloak.url: "http://keycloak.cinematique.svc.cluster.local:8080"
+  keycloak.realm: "cinematique"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: movie-service-config
+  namespace: cinematique
+  labels:
+    app.kubernetes.io/name: movie-service-config
+    app.kubernetes.io/part-of: cinematique
+    app.kubernetes.io/component: movie-service
+data:
+  service.name: "movie-service"
+  service.port: "8083"
+  database.host: "postgres.cinematique.svc.cluster.local"
+  database.port: "5432"
+  database.name: "cinematique_movies"
+  cache.ttl.default: "3600"
+  cache.ttl.popular: "1800"
+  image.upload.max.size: "10485760"
+  image.upload.path: "/uploads/images"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: actor-service-config
+  namespace: cinematique
+  labels:
+    app.kubernetes.io/name: actor-service-config
+    app.kubernetes.io/part-of: cinematique
+    app.kubernetes.io/component: actor-service
+data:
+  service.name: "actor-service"
+  service.port: "8084"
+  database.host: "postgres.cinematique.svc.cluster.local"
+  database.port: "5432"
+  database.name: "cinematique_actors"
+  cache.ttl.default: "3600"
+  image.upload.max.size: "10485760"
+  image.upload.path: "/uploads/images"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: search-service-config
+  namespace: cinematique
+  labels:
+    app.kubernetes.io/name: search-service-config
+    app.kubernetes.io/part-of: cinematique
+    app.kubernetes.io/component: search-service
+data:
+  service.name: "search-service"
+  service.port: "8085"
+  elasticsearch.host: "elasticsearch.cinematique.svc.cluster.local"
+  elasticsearch.port: "9200"
+  elasticsearch.index.movies: "movies"
+  elasticsearch.index.actors: "actors"
+  search.max.results: "100"
+  search.timeout: "5s"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: analytics-service-config
+  namespace: cinematique
+  labels:
+    app.kubernetes.io/name: analytics-service-config
+    app.kubernetes.io/part-of: cinematique
+    app.kubernetes.io/component: analytics-service
+data:
+  service.name: "analytics-service"
+  service.port: "8086"
+  clickhouse.host: "clickhouse.cinematique.svc.cluster.local"
+  clickhouse.port: "9000"
+  clickhouse.database: "cinematique_analytics"
+  batch.size: "1000"
+  batch.interval: "10s"
+  retention.days: "365"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: content-service-config
+  namespace: cinematique
+  labels:
+    app.kubernetes.io/name: content-service-config
+    app.kubernetes.io/part-of: cinematique
+    app.kubernetes.io/component: content-service
+data:
+  service.name: "content-service"
+  service.port: "8087"
+  database.host: "postgres.cinematique.svc.cluster.local"
+  database.port: "5432"
+  database.name: "cinematique_content"
+  storage.type: "s3"
+  storage.bucket: "cinematique-content"
+  storage.region: "us-east-1"
+  cdn.base.url: "https://cdn.cinematique.com"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: api-gateway-config
+  namespace: cinematique
+  labels:
+    app.kubernetes.io/name: api-gateway-config
+    app.kubernetes.io/part-of: cinematique
+    app.kubernetes.io/component: api-gateway
+data:
+  service.name: "api-gateway"
+  service.port: "8080"
+  cors.allowed.origins: "https://cinematique.com,https://www.cinematique.com"
+  cors.allowed.methods: "GET,POST,PUT,DELETE,OPTIONS"
+  cors.allowed.headers: "Content-Type,Authorization"
+  rate.limit.requests: "1000"
+  rate.limit.window: "1m"
+  jwt.secret: "change-me-in-production"
+  tracing.enabled: "true"
+  metrics.enabled: "true"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-config
+  namespace: cinematique-monitoring
+  labels:
+    app.kubernetes.io/name: prometheus-config
+    app.kubernetes.io/part-of: cinematique
+    app.kubernetes.io/component: monitoring
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 15s
+      evaluation_interval: 15s
+    
+    rule_files:
+      - "/etc/prometheus/rules/*.yml"
+    
+    scrape_configs:
+      - job_name: 'kubernetes-pods'
+        kubernetes_sd_configs:
+          - role: pod
+        relabel_configs:
+          - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape]
+            action: keep
+            regex: true
+          - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_path]
+            action: replace
+            target_label: __metrics_path__
+            regex: (.+)
+      
+      - job_name: 'kubernetes-services'
+        kubernetes_sd_configs:
+          - role: service
+        relabel_configs:
+          - source_labels: [__meta_kubernetes_service_annotation_prometheus_io_scrape]
+            action: keep
+            regex: true
+          - source_labels: [__meta_kubernetes_service_annotation_prometheus_io_path]
+            action: replace
+            target_label: __metrics_path__
+            regex: (.+)
+      
+      - job_name: 'kubernetes-nodes'
+        kubernetes_sd_configs:
+          - role: node
+        relabel_configs:
+          - action: labelmap
+            regex: __meta_kubernetes_node_label_(.+)
+      
+      - job_name: 'cinematique-services'
+        kubernetes_sd_configs:
+          - role: endpoints
+          namespaces:
+            names:
+              - cinematique
+        relabel_configs:
+          - source_labels: [__meta_kubernetes_service_name]
+            target_label: service
+          - source_labels: [__meta_kubernetes_endpoint_port_name]
+            target_label: port
+  alerting.yml: |
+    global:
+      smtp_smarthost: 'localhost:587'
+      smtp_from: 'alerts@cinematique.local'
+    
+    route:
+      group_by: ['alertname']
+      group_wait: 10s
+      group_interval: 10s
+      repeat_interval: 1h
+      receiver: 'web.hook'
+    
+    receivers:
+      - name: 'web.hook'
+        webhook_configs:
+          - url: 'http://localhost:5001/'
+    
+    inhibit_rules:
+      - source_match:
+          severity: 'critical'
+        target_match:
+          severity: 'warning'
+        equal: ['alertname', 'dev', 'instance']

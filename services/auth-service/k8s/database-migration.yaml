@@ -1,0 +1,69 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: auth-service-db-migration
+  namespace: cinematique-prod
+spec:
+  template:
+    spec:
+      containers:
+      - name: postgres-migration
+        image: postgres:13-alpine
+        env:
+        - name: PGPASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: postgres-secret
+              key: password
+        - name: PGHOST
+          value: "postgres-service"
+        - name: PGUSER
+          valueFrom:
+            secretKeyRef:
+              name: postgres-secret
+              key: username
+        - name: PGDATABASE
+          value: "cinematheque"
+        command:
+        - /bin/sh
+        - -c
+        - |
+          # Создание таблицы users если она не существует
+          psql <<EOF
+          CREATE TABLE IF NOT EXISTS users (
+              id SERIAL PRIMARY KEY,
+              username VARCHAR(32) UNIQUE NOT NULL,
+              email VARCHAR(255) UNIQUE NOT NULL,
+              password_hash VARCHAR(255) NOT NULL,
+              role VARCHAR(20) NOT NULL DEFAULT 'user',
+              created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+              updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+          );
+
+          -- Создание индексов
+          CREATE INDEX IF NOT EXISTS idx_users_username ON users(username);
+          CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
+          CREATE INDEX IF NOT EXISTS idx_users_role ON users(role);
+
+          -- Обновление updated_at при изменении записи
+          CREATE OR REPLACE FUNCTION update_updated_at_column()
+          RETURNS TRIGGER AS \$\$
+          BEGIN
+              NEW.updated_at = CURRENT_TIMESTAMP;
+              RETURN NEW;
+          END;
+          \$\$ language 'plpgsql';
+
+          CREATE TRIGGER update_users_updated_at 
+              BEFORE UPDATE ON users 
+              FOR EACH ROW 
+              EXECUTE FUNCTION update_updated_at_column();
+
+          -- Вставка администратора по умолчанию (если его нет)
+          INSERT INTO users (username, email, password_hash, role) 
+          VALUES ('admin', 'admin@cinematique.com', '\$2a\$10\$YourHashedPasswordHere', 'admin')
+          ON CONFLICT (username) DO NOTHING;
+
+          EOF
+      restartPolicy: OnFailure
+  backoffLimit: 3

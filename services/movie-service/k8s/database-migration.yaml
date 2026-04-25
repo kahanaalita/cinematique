@@ -1,0 +1,121 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: movie-service-migration
+  namespace: cinematique
+  labels:
+    app: movie-service
+    component: migration
+spec:
+  ttlSecondsAfterFinished: 86400  # Удалить через 24 часа после завершения
+  backoffLimit: 3
+  template:
+    metadata:
+      labels:
+        app: movie-service
+        component: migration
+    spec:
+      restartPolicy: OnFailure
+      initContainers:
+      - name: wait-for-postgres
+        image: postgres:15-alpine
+        command:
+        - sh
+        - -c
+        - |
+          until pg_isready -h $DB_HOST -p $DB_PORT -U $DB_USER; do
+            echo "Waiting for PostgreSQL..."
+            sleep 2
+          done
+        env:
+        - name: DB_HOST
+          valueFrom:
+            configMapKeyRef:
+              name: movie-service-config
+              key: db.host
+        - name: DB_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: movie-service-config
+              key: db.port
+        - name: DB_USER
+          valueFrom:
+            secretKeyRef:
+              name: movie-service-secrets
+              key: db.user
+      
+      containers:
+      - name: migrate
+        image: migrate/migrate:v4.16.2
+        command:
+        - migrate
+        - -path
+        - /migrations
+        - -database
+        - $(DATABASE_URL)
+        - up
+        env:
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: movie-service-secrets
+              key: database.url
+        volumeMounts:
+        - name: migrations
+          mountPath: /migrations
+          readOnly: true
+      
+      volumes:
+      - name: migrations
+        configMap:
+          name: movie-service-migrations
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: movie-service-migrations
+  namespace: cinematique
+  labels:
+    app: movie-service
+    component: migration
+data:
+  001_create_movies_table.up.sql: |
+    CREATE TABLE IF NOT EXISTS movies (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        title VARCHAR(255) NOT NULL,
+        genre VARCHAR(100) NOT NULL,
+        duration INTEGER NOT NULL CHECK (duration > 0),
+        rating DECIMAL(3,1) CHECK (rating >= 0 AND rating <= 10),
+        release_date DATE NOT NULL,
+        views INTEGER DEFAULT 0,
+        created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE INDEX idx_movies_title ON movies(title);
+    CREATE INDEX idx_movies_genre ON movies(genre);
+    CREATE INDEX idx_movies_rating ON movies(rating DESC);
+    CREATE INDEX idx_movies_release_date ON movies(release_date DESC);
+    CREATE INDEX idx_movies_views ON movies(views DESC);
+    CREATE INDEX idx_movies_created_at ON movies(created_at DESC);
+    CREATE INDEX idx_movies_genre_rating ON movies(genre, rating DESC);
+
+  001_create_movies_table.down.sql: |
+    DROP TABLE IF EXISTS movies CASCADE;
+
+  002_create_movie_actors_table.up.sql: |
+    CREATE TABLE IF NOT EXISTS movie_actors (
+        movie_id UUID NOT NULL,
+        actor_id UUID NOT NULL,
+        actor_name VARCHAR(255) NOT NULL,
+        role VARCHAR(255),
+        created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (movie_id, actor_id),
+        FOREIGN KEY (movie_id) REFERENCES movies(id) ON DELETE CASCADE
+    );
+
+    CREATE INDEX idx_movie_actors_actor_id ON movie_actors(actor_id);
+    CREATE INDEX idx_movie_actors_movie_id ON movie_actors(movie_id);
+
+  002_create_movie_actors_table.down.sql: |
+    DROP TABLE IF EXISTS movie_actors CASCADE;

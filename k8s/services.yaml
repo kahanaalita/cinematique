@@ -1,0 +1,259 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: user-service
+  namespace: cinematique
+  labels:
+    app.kubernetes.io/name: user-service
+    app.kubernetes.io/part-of: cinematique
+    app.kubernetes.io/component: user-service
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: user-service
+  ports:
+  - name: http
+    protocol: TCP
+    port: 8081
+    targetPort: 8081
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: auth-service
+  namespace: cinematique
+  labels:
+    app.kubernetes.io/name: auth-service
+    app.kubernetes.io/part-of: cinematique
+    app.kubernetes.io/component: auth-service
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: auth-service
+  ports:
+  - name: http
+    protocol: TCP
+    port: 8082
+    targetPort: 8082
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: movie-service
+  namespace: cinematique
+  labels:
+    app.kubernetes.io/name: movie-service
+    app.kubernetes.io/part-of: cinematique
+    app.kubernetes.io/component: movie-service
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: movie-service
+  ports:
+  - name: http
+    protocol: TCP
+    port: 8083
+    targetPort: 8083
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: actor-service
+  namespace: cinematique
+  labels:
+    app.kubernetes.io/name: actor-service
+    app.kubernetes.io/part-of: cinematique
+    app.kubernetes.io/component: actor-service
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: actor-service
+  ports:
+  - name: http
+    protocol: TCP
+    port: 8084
+    targetPort: 8084
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: search-service
+  namespace: cinematique
+  labels:
+    app.kubernetes.io/name: search-service
+    app.kubernetes.io/part-of: cinematique
+    app.kubernetes.io/component: search-service
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: search-service
+  ports:
+  - name: http
+    protocol: TCP
+    port: 8085
+    targetPort: 8085
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: analytics-service
+  namespace: cinematique
+  labels:
+    app.kubernetes.io/name: analytics-service
+    app.kubernetes.io/part-of: cinematique
+    app.kubernetes.io/component: analytics-service
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: analytics-service
+  ports:
+  - name: http
+    protocol: TCP
+    port: 8086
+    targetPort: 8086
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: content-service
+  namespace: cinematique
+  labels:
+    app.kubernetes.io/name: content-service
+    app.kubernetes.io/part-of: cinematique
+    app.kubernetes.io/component: content-service
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: content-service
+  ports:
+  - name: http
+    protocol: TCP
+    port: 8087
+    targetPort: 8087
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-gateway
+  namespace: cinematique
+  labels:
+    app.kubernetes.io/name: api-gateway
+    app.kubernetes.io/part-of: cinematique
+    app.kubernetes.io/component: api-gateway
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: api-gateway
+  ports:
+  - name: http
+    protocol: TCP
+    port: 8080
+    targetPort: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-headless
+  namespace: cinematique
+  labels:
+    app.kubernetes.io/name: postgres
+    app.kubernetes.io/part-of: cinematique
+    app.kubernetes.io/component: database
+spec:
+  type: ClusterIP
+  clusterIP: None
+  selector:
+    app.kubernetes.io/name: postgres
+  ports:
+  - name: postgresql
+    protocol: TCP
+    port: 5432
+    targetPort: 5432
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis-headless
+  namespace: cinematique
+  labels:
+    app.kubernetes.io/name: redis
+    app.kubernetes.io/part-of: cinematique
+    app.kubernetes.io/component: cache
+spec:
+  type: ClusterIP
+  clusterIP: None
+  selector:
+    app.kubernetes.io/name: redis
+  ports:
+  - name: redis
+    protocol: TCP
+    port: 6379
+    targetPort: 6379
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kafka-headless
+  namespace: cinematique
+  labels:
+    app.kubernetes.io/name: kafka
+    app.kubernetes.io/part-of: cinematique
+    app.kubernetes.io/component: messaging
+spec:
+  type: ClusterIP
+  clusterIP: None
+  selector:
+    app.kubernetes.io/name: kafka
+  ports:
+  - name: kafka
+    protocol: TCP
+    port: 9092
+    targetPort: 9092
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: elasticsearch-headless
+  namespace: cinematique
+  labels:
+    app.kubernetes.io/name: elasticsearch
+    app.kubernetes.io/part-of: cinematique
+    app.kubernetes.io/component: search
+spec:
+  type: ClusterIP
+  clusterIP: None
+  selector:
+    app.kubernetes.io/name: elasticsearch
+  ports:
+  - name: http
+    protocol: TCP
+    port: 9200
+    targetPort: 9200
+  - name: transport
+    protocol: TCP
+    port: 9300
+    targetPort: 9300
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: clickhouse-headless
+  namespace: cinematique
+  labels:
+    app.kubernetes.io/name: clickhouse
+    app.kubernetes.io/part-of: cinematique
+    app.kubernetes.io/component: analytics
+spec:
+  type: ClusterIP
+  clusterIP: None
+  selector:
+    app.kubernetes.io/name: clickhouse
+  ports:
+  - name: http
+    protocol: TCP
+    port: 8123
+    targetPort: 8123
+  - name: tcp
+    protocol: TCP
+    port: 9000
+    targetPort: 9000

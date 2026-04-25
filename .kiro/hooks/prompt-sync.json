@@ -1,0 +1,13 @@
+{
+  "name": "prompt-sync",
+  "version": "1.0.0",
+  "description": "Синхронизация контекста при открытии/закрытии файлов",
+  "when": {
+    "type": "fileEdited",
+    "patterns": ["**/*.go", "**/*.ts", "**/*.js", "**/*.py", "**/*.md", "**/*.yaml", "**/*.yml", "**/*.json"]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "Файл изменён: {{filePath}}. Обнови контекст, добавив этот файл. Если это основной файл (main.go, handler.go, service.go и т.д.), включи его содержимое в контекст."
+  }
+}

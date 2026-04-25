@@ -1,0 +1,13 @@
+{
+  "name": "file-open-sync",
+  "version": "1.0.0",
+  "description": "Обновление контекста при открытии файла",
+  "when": {
+    "type": "fileCreated",
+    "patterns": ["**/*.go", "**/*.ts", "**/*.js", "**/*.py", "**/*.md"]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "Файл создан: {{filePath}}. Добавь его в контекст проекта."
+  }
+}

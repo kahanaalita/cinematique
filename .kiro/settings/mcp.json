@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "vscode": {
+      "command": "npx",
+      "args": ["github:malvex/mcp-server-vscode"]
+    }
+  }
+}

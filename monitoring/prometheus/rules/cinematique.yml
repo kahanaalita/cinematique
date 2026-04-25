@@ -1,0 +1,332 @@
+groups:
+  - name: cinematique.rules
+    rules:
+      # Оповещения о работоспособности сервисов
+      - alert: ServiceDown
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Service {{ $labels.job }} is down"
+          description: "Service {{ $labels.job }} on instance {{ $labels.instance }} has been down for more than 1 minute."
+
+      - alert: HighErrorRate
+        expr: rate(http_requests_total{status=~"5.."}[5m]) > 0.1
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High error rate on {{ $labels.job }}"
+          description: "Error rate is {{ $value }} errors per second on {{ $labels.job }}."
+
+      - alert: HighLatency
+        expr: histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[5m])) > 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High latency on {{ $labels.job }}"
+          description: "95th percentile latency is {{ $value }}s on {{ $labels.job }}."
+
+      # Оповещения о ресурсах
+      - alert: HighCPUUsage
+        expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 80
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU usage on {{ $labels.instance }}"
+          description: "CPU usage is {{ $value }}% on {{ $labels.instance }}."
+
+      - alert: HighMemoryUsage
+        expr: (node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes) / node_memory_MemTotal_bytes * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High memory usage on {{ $labels.instance }}"
+          description: "Memory usage is {{ $value }}% on {{ $labels.instance }}."
+
+      - alert: LowDiskSpace
+        expr: (node_filesystem_avail_bytes / node_filesystem_size_bytes) * 100 < 10
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Low disk space on {{ $labels.instance }}"
+          description: "Disk space is {{ $value }}% available on {{ $labels.instance }}."
+
+      # Оповещения о базе данных
+      - alert: PostgreSQLDown
+        expr: up{job="postgres-exporter"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "PostgreSQL is down"
+          description: "PostgreSQL database is not responding."
+
+      - alert: PostgreSQLHighConnections
+        expr: pg_stat_activity_count > 80
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High number of PostgreSQL connections"
+          description: "PostgreSQL has {{ $value }} active connections."
+
+      - alert: RedisDown
+        expr: up{job="redis-exporter"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Redis is down"
+          description: "Redis cache is not responding."
+
+      - alert: RedisHighMemoryUsage
+        expr: redis_memory_used_bytes / redis_memory_max_bytes * 100 > 90
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Redis high memory usage"
+          description: "Redis memory usage is {{ $value }}%."
+
+      # Оповещения Elasticsearch
+      - alert: ElasticsearchDown
+        expr: up{job="elasticsearch-exporter"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Elasticsearch is down"
+          description: "Elasticsearch cluster is not responding."
+
+      - alert: ElasticsearchClusterRed
+        expr: elasticsearch_cluster_health_status{color="red"} == 1
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Elasticsearch cluster status is RED"
+          description: "Elasticsearch cluster health is RED - some data is unavailable."
+
+      - alert: ElasticsearchClusterYellow
+        expr: elasticsearch_cluster_health_status{color="yellow"} == 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Elasticsearch cluster status is YELLOW"
+          description: "Elasticsearch cluster health is YELLOW - some replicas are unassigned."
+
+      # Оповещения ClickHouse
+      - alert: ClickHouseDown
+        expr: up{job="clickhouse-exporter"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "ClickHouse is down"
+          description: "ClickHouse database is not responding."
+
+      - alert: ClickHouseHighQueryLatency
+        expr: clickhouse_query_duration_seconds{quantile="0.95"} > 10
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "ClickHouse high query latency"
+          description: "95th percentile query latency is {{ $value }}s."
+
+      # Оповещения Kafka
+      - alert: KafkaDown
+        expr: up{job="kafka-exporter"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Kafka is down"
+          description: "Kafka broker is not responding."
+
+      - alert: KafkaHighConsumerLag
+        expr: kafka_consumer_lag_sum > 1000
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High Kafka consumer lag"
+          description: "Consumer lag is {{ $value }} messages for {{ $labels.topic }}."
+
+      # Специфические оповещения приложения
+      - alert: HighMovieViewRate
+        expr: rate(movie_views_total[5m]) > 100
+        for: 2m
+        labels:
+          severity: info
+        annotations:
+          summary: "High movie view rate"
+          description: "Movie view rate is {{ $value }} views per second."
+
+      - alert: LowSearchSuccessRate
+        expr: rate(search_requests_total{status="success"}[5m]) / rate(search_requests_total[5m]) < 0.95
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Low search success rate"
+          description: "Search success rate is {{ $value }}."
+
+      - alert: HighRecommendationLatency
+        expr: histogram_quantile(0.95, rate(recommendation_request_duration_seconds_bucket[5m])) > 2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High recommendation latency"
+          description: "95th percentile recommendation latency is {{ $value }}s."
+
+      - alert: AnalyticsEventBacklog
+        expr: analytics_events_pending > 10000
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Analytics event backlog"
+          description: "{{ $value }} analytics events are pending processing."
+
+      # Оповещения безопасности
+      - alert: HighFailedLoginRate
+        expr: rate(auth_login_attempts_total{status="failed"}[5m]) > 10
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High failed login rate"
+          description: "Failed login rate is {{ $value }} attempts per second."
+
+      - alert: SuspiciousActivity
+        expr: rate(suspicious_requests_total[5m]) > 5
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Suspicious activity detected"
+          description: "Suspicious request rate is {{ $value }} requests per second."
+
+      # Оповещения о бизнес-метриках
+      - alert: LowUserEngagement
+        expr: rate(user_sessions_total[1h]) < 10
+        for: 10m
+        labels:
+          severity: info
+        annotations:
+          summary: "Low user engagement"
+          description: "User session rate is {{ $value }} per hour."
+
+      - alert: HighContentConsumption
+        expr: rate(movie_views_completed_total[1h]) > 1000
+        for: 5m
+        labels:
+          severity: info
+        annotations:
+          summary: "High content consumption"
+          description: "Completed movie view rate is {{ $value }} per hour."
+
+  - name: cinematique.business.rules
+    rules:
+      # Оповещения бизнес-аналитики
+      - alert: DailyActiveUsersDrop
+        expr: daily_active_users < daily_active_users offset 1d * 0.8
+        for: 2h
+        labels:
+          severity: warning
+        annotations:
+          summary: "Daily active users dropped by 20%"
+          description: "Daily active users dropped from {{ query \"daily_active_users offset 1d\" }} to {{ query \"daily_active_users\" }}."
+
+      - alert: MovieViewsDrop
+        expr: rate(movie_views_total[1h]) < rate(movie_views_total[1h] offset 24h) * 0.7
+        for: 2h
+        labels:
+          severity: warning
+        annotations:
+          summary: "Movie views dropped by 30%"
+          description: "Movie view rate dropped significantly."
+
+      - alert: RecommendationCTRDrop
+        expr: rate(recommendation_clicks_total[1h]) / rate(recommendation_impressions_total[1h]) < 0.05
+        for: 2h
+        labels:
+          severity: warning
+        annotations:
+          summary: "Recommendation CTR dropped"
+          description: "Recommendation click-through rate is {{ $value }}."
+
+      - alert: SearchZeroResultsRate
+        expr: rate(search_requests_total{results=0}[1h]) / rate(search_requests_total[1h]) > 0.3
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "High zero results search rate"
+          description: "{{ $value }} of searches return zero results."
+
+      - alert: RatingActivityDrop
+        expr: rate(rating_submissions_total[1h]) < 5
+        for: 4h
+        labels:
+          severity: info
+        annotations:
+          summary: "Low rating activity"
+          description: "Rating submission rate is {{ $value }} per hour."
+
+      - alert: ContentPopularityAnomaly
+        expr: abs(rate(movie_views_total{movie_id=~".*"}[1h]) - rate(movie_views_total{movie_id=~".*"} offset 24h[1h])) / rate(movie_views_total{movie_id=~".*"} offset 24h[1h]) > 2
+        for: 30m
+        labels:
+          severity: info
+        annotations:
+          summary: "Content popularity anomaly detected"
+          description: "Movie {{ $labels.movie_id }} view rate changed by {{ $value }}%."
+
+  - name: cinematique.infrastructure.rules
+    rules:
+      # Работоспособность инфраструктуры
+      - alert: ContainerRestartTooOften
+        expr: increase(container_start_time_seconds[1h]) > 3
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Container restarting too often"
+          description: "Container {{ $labels.name }} has restarted {{ $value }} times in the last hour."
+
+      - alert: PodCrashLooping
+        expr: rate(kube_pod_container_status_restarts_total[15m]) > 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Pod is crash looping"
+          description: "Pod {{ $labels.pod }} is crash looping."
+
+      - alert: NetworkLatencyHigh
+        expr: probe_duration_seconds > 0.5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Network latency is high"
+          description: "Network latency to {{ $labels.instance }} is {{ $value }}s."
+
+      - alert: CertificateExpiringSoon
+        expr: probe_ssl_earliest_cert_expiry - time() < 86400 * 7
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: "SSL certificate expiring soon"
+          description: "SSL certificate for {{ $labels.instance }} expires in {{ $value }} days."

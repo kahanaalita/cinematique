@@ -1,0 +1,153 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: cinematique
+  labels:
+    name: cinematique
+    environment: production
+    app.kubernetes.io/name: cinematique
+    app.kubernetes.io/part-of: cinematique
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: cinematique-monitoring
+  labels:
+    name: cinematique-monitoring
+    environment: production
+    purpose: monitoring
+    app.kubernetes.io/name: cinematique-monitoring
+    app.kubernetes.io/part-of: cinematique
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: cinematique-service-account
+  namespace: cinematique
+  labels:
+    app.kubernetes.io/name: cinematique-service-account
+    app.kubernetes.io/part-of: cinematique
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: prometheus-operator
+  namespace: cinematique-monitoring
+  labels:
+    app.kubernetes.io/name: prometheus-operator
+    app.kubernetes.io/part-of: cinematique
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: cinematique-role
+  namespace: cinematique
+  labels:
+    app.kubernetes.io/name: cinematique-role
+    app.kubernetes.io/part-of: cinematique
+rules:
+- apiGroups: [""]
+  resources: ["pods", "services", "configmaps", "secrets", "endpoints"]
+  verbs: ["get", "list", "watch"]
+- apiGroups: [""]
+  resources: ["services"]
+  verbs: ["create", "update", "patch", "delete"]
+- apiGroups: ["apps"]
+  resources: ["deployments", "replicasets", "daemonsets", "statefulsets"]
+  verbs: ["get", "list", "watch"]
+- apiGroups: ["batch"]
+  resources: ["jobs", "cronjobs"]
+  verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: cinematique-role-binding
+  namespace: cinematique
+  labels:
+    app.kubernetes.io/name: cinematique-role-binding
+    app.kubernetes.io/part-of: cinematique
+subjects:
+- kind: ServiceAccount
+  name: cinematique-service-account
+  namespace: cinematique
+roleRef:
+  kind: Role
+  name: cinematique-role
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: cinematique-cluster-role
+  labels:
+    app.kubernetes.io/name: cinematique-cluster-role
+    app.kubernetes.io/part-of: cinematique
+rules:
+- apiGroups: [""]
+  resources: ["nodes", "namespaces", "pods", "services"]
+  verbs: ["get", "list", "watch"]
+- apiGroups: ["metrics.k8s.io"]
+  resources: ["pods", "nodes"]
+  verbs: ["get", "list"]
+- apiGroups: [""]
+  resources: ["events"]
+  verbs: ["get", "list", "watch"]
+- apiGroups: ["apps"]
+  resources: ["deployments", "replicasets", "daemonsets", "statefulsets"]
+  verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: cinematique-cluster-role-binding
+  labels:
+    app.kubernetes.io/name: cinematique-cluster-role-binding
+    app.kubernetes.io/part-of: cinematique
+subjects:
+- kind: ServiceAccount
+  name: prometheus-operator
+  namespace: cinematique-monitoring
+roleRef:
+  kind: ClusterRole
+  name: cinematique-cluster-role
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: monitoring-role
+  namespace: cinematique-monitoring
+  labels:
+    app.kubernetes.io/name: monitoring-role
+    app.kubernetes.io/part-of: cinematique
+rules:
+- apiGroups: [""]
+  resources: ["pods", "services", "endpoints", "configmaps", "secrets"]
+  verbs: ["get", "list", "watch"]
+- apiGroups: [""]
+  resources: ["services/proxy"]
+  verbs: ["get"]
+- apiGroups: [""]
+  resources: ["nodes/metrics"]
+  verbs: ["get"]
+- apiGroups: ["apps"]
+  resources: ["deployments", "replicasets", "daemonsets", "statefulsets"]
+  verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: monitoring-role-binding
+  namespace: cinematique-monitoring
+  labels:
+    app.kubernetes.io/name: monitoring-role-binding
+    app.kubernetes.io/part-of: cinematique
+subjects:
+- kind: ServiceAccount
+  name: prometheus-operator
+  namespace: cinematique-monitoring
+roleRef:
+  kind: Role
+  name: monitoring-role
+  apiGroup: rbac.authorization.k8s.io

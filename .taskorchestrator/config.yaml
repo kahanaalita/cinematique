@@ -1,0 +1,10 @@
+note_schemas:
+  context-window:
+    - key: description
+      role: queue
+      required: true
+      description: "Описание контекстного окна и его назначение"
+    - key: outcome
+      role: work
+      required: true
+      description: "Результат обработки контекста и действия"
