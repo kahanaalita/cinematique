@@ -30,6 +30,15 @@ type Producer struct {
 	config config.KafkaConfig
 }
 
+type producerClient interface {
+	Publish(ctx context.Context, topic, key string, value interface{}, headers map[string]string) error
+	Close() error
+}
+
+var newProducer = func(cfg config.KafkaConfig) (producerClient, error) {
+	return NewProducer(cfg)
+}
+
 // Consumer handles consuming messages from Kafka
 type Consumer struct {
 	reader   *kafka.Reader
@@ -407,12 +416,15 @@ func (c *Consumer) sendToDeadLetterQueue(msg *Message, processingErr error) {
 	dlqTopic := fmt.Sprintf("%s.dlq", msg.Topic)
 
 	// Add error information to metadata
+	if msg.Metadata == nil {
+		msg.Metadata = make(map[string]interface{})
+	}
 	msg.Metadata["error"] = processingErr.Error()
 	msg.Metadata["failed_at"] = time.Now().Format(time.RFC3339)
 	msg.Metadata["original_topic"] = msg.Topic
 
 	// Create a temporary producer to send to DLQ
-	producer, err := NewProducer(c.config)
+	producer, err := newProducer(c.config)
 	if err != nil {
 		logger.GetLogger().Error("Failed to create DLQ producer",
 			zap.Error(err),

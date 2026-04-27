@@ -166,7 +166,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v2
         with:
-          go-version: 1.21
+          go-version: 1.23.0
       
       - name: Start services
         run: docker-compose up -d

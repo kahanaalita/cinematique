@@ -94,7 +94,7 @@ func (r *PostgresMovieRepository) GetByID(ctx context.Context, id string) (*doma
 		return nil, fmt.Errorf("invalid rating: %w", err)
 	}
 
-	movie, err := domain.NewMovie(movieID, title, genre, durationMinutes, ratingValue, releaseDate.Format("2006-01-02"))
+	movie, err := hydrateMovie(movieID, title, genre, durationMinutes, ratingValue, ratingCount, releaseDate, views)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create movie domain: %w", err)
 	}
@@ -311,7 +311,7 @@ func (r *PostgresMovieRepository) List(ctx context.Context, filter *domain.Movie
 			return nil, 0, fmt.Errorf("failed to scan movie row: %w", err)
 		}
 
-		movie, err := domain.NewMovie(id, title, genre, durationMinutes, ratingValue, releaseDate.Format("2006-01-02"))
+		movie, err := hydrateMovie(id, title, genre, durationMinutes, ratingValue, ratingCount, releaseDate, views)
 		if err != nil {
 			return nil, 0, fmt.Errorf("failed to create movie domain: %w", err)
 		}
@@ -427,7 +427,7 @@ func (r *PostgresMovieRepository) Search(ctx context.Context, search *domain.Mov
 			return nil, 0, fmt.Errorf("failed to scan movie row: %w", err)
 		}
 
-		movie, err := domain.NewMovie(id, title, genre, durationMinutes, ratingValue, releaseDate.Format("2006-01-02"))
+		movie, err := hydrateMovie(id, title, genre, durationMinutes, ratingValue, ratingCount, releaseDate, views)
 		if err != nil {
 			return nil, 0, fmt.Errorf("failed to create movie domain: %w", err)
 		}
@@ -556,7 +556,7 @@ func (r *PostgresMovieRepository) scanMoviesFromRows(ctx context.Context, rows *
 			return nil, fmt.Errorf("failed to scan movie row: %w", err)
 		}
 
-		movie, err := domain.NewMovie(id, title, genre, durationMinutes, ratingValue, releaseDate.Format("2006-01-02"))
+		movie, err := hydrateMovie(id, title, genre, durationMinutes, ratingValue, ratingCount, releaseDate, views)
 		if err != nil {
 			return nil, fmt.Errorf("failed to create movie domain: %w", err)
 		}
@@ -575,6 +575,25 @@ func (r *PostgresMovieRepository) scanMoviesFromRows(ctx context.Context, rows *
 	}
 
 	return movies, nil
+}
+
+func hydrateMovie(id, title, genre string, durationMinutes int, ratingValue float64, ratingCount int, releaseDate time.Time, views int) (*domain.Movie, error) {
+	movie, err := domain.NewMovie(id, title, genre, durationMinutes, ratingValue, releaseDate.Format("2006-01-02"))
+	if err != nil {
+		return nil, err
+	}
+
+	for i := 1; i < ratingCount; i++ {
+		if err := movie.UpdateRating(ratingValue); err != nil {
+			return nil, err
+		}
+	}
+
+	for i := 0; i < views; i++ {
+		movie.IncrementViews()
+	}
+
+	return movie, nil
 }
 
 type MovieActor struct {

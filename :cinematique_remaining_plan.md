@@ -1,12 +1,12 @@
 # Cinematique: детальный оставшийся план по `:K8S_Plan.md`
 
-## Актуальный статус на 2026-04-25
+## Актуальный статус на 2026-04-26
 
 Файл обновлен после сверки исходного плана `:K8S_Plan.md` с текущим состоянием проекта `/Users/kahanaalita/Desktop/cinematique`.
 
 ### Отправная точка для следующей сессии
 
-Сессия остановлена намеренно после завершения `Блока 1` и продолжения `Задачи 2.2`, уже после снятия runtime-blocker'ов в `movie-service`, добавления автосоздания таблиц в `analytics-service` и локализации следующих downstream-blocker'ов в `search-service` и runtime-среде.
+Сессия остановлена намеренно после существенного продвижения `Задачи 2.2`. Downstream-цепочка `movie-service -> search-service -> analytics-service` доведена до рабочего runtime-состояния для Kafka/ClickHouse, а новый checkpoint сместился в отражение `views` в API `movie-service` и последующую проверку поискового индекса.
 
 Текущее состояние:
 
@@ -15,14 +15,16 @@
   - `user-service` и `api-gateway` подтвердили `health`;
   - `cd tests/e2e && go test ./... -run TestSmokeFlow -count=1 -v` завершился `PASS`.
 - Документация `docs/E2E_TESTING_GUIDE.md` и `tests/e2e/README.md` обновлена под подтвержденный smoke baseline.
-- В `Задаче 2.2` найден и локально исправлен контрактный зазор:
-  - `movie-service` публиковал `movie-view` без `views`;
-  - `search-service` обновляет метрики только если в payload есть `views` или `view_count`;
-  - локальная правка: `movie-service` теперь публикует `movie-view` с актуальным `views` после инкремента.
-- Локальные точечные проверки после этой правки прошли:
-  - `go test ./services/movie-service/internal/movie/transport/kafka -count=1`
-  - `go test ./services/movie-service/internal/movie/transport/http -count=1`
+- В `Задаче 2.2` дополнительно закрыты локальные contract/runtime-gaps:
+  - `search-service` больше не валит consumer на `movie-view`, если документа фильма еще нет в Elasticsearch; `404 Not Found` теперь считается мягким случаем;
+  - `shared/pkg/messaging` получил тестируемый DLQ-path и больше не падает на `nil` metadata;
+  - `analytics-service` получил локально подтвержденный error-path для `movie-view`;
+  - `analytics-service` больше не падает на старте из-за ClickHouse DDL: nullable sorting key убран из `ORDER BY`, `ip_address` переведен в `String`.
+- Локальные точечные проверки после этих правок прошли:
   - `go test ./services/search-service/internal/search/transport/kafka -count=1`
+  - `go test ./services/analytics-service/internal/analytics/transport/kafka -count=1`
+  - `cd shared && go test ./pkg/messaging -count=1`
+  - `go test ./services/analytics-service/internal/analytics/repository -count=1`
 - В `Задаче 2.2` закрыты два runtime-blocker'а в `movie-service`:
   - добавлен встроенный migrator в `services/movie-service/internal/movie/repository/migrator.go`;
   - migrator подключен на старте в `services/movie-service/cmd/server/main.go`;
@@ -36,20 +38,22 @@
   - добавлен точечный тест `services/analytics-service/cmd/server/main_test.go` для инициализации таблиц;
   - `go test ./services/analytics-service/cmd/server -run TestInitializeAnalyticsTables -count=1` проходит;
   - `go test ./services/analytics-service/... -run '^$'` проходит.
-- Runtime-проверка цепочки дошла до Kafka и downstream-сервисов:
-  - после `GET /api/v1/movies/movie_runtime_chain` счетчик `views` в Postgres вырос с `0` до `1`;
-  - `movie-service` подтвердил публикацию сообщения в topic `movie-views` с key `movie_runtime_chain`.
-- Найдены новые downstream-blocker'ы и инфраструктурный blocker:
-  - `search-service` получает `movie-view`, но падает на `movie metrics update error: 404 Not Found`, потому что фильма нет в search index на момент обновления метрик;
-  - `analytics-service` получает `movie-view`, но не может сохранить событие: `Table analytics.movie_views does not exist` уже не актуально после автосоздания таблиц на старте;
-  - и `search-service`, и `analytics-service` не могут отправить проблемное сообщение в `movie-views.dlq`: `Unknown Topic Or Partition`.
-  - полноценный runtime-smoke временно не удалось повторить, потому что Docker daemon на машине недоступен (`Cannot connect to the Docker daemon at unix:///Users/kahanaalita/.docker/run/docker.sock`).
-- Следующий шаг для новой сессии:
-  - завершить `Задачу 2.2` на downstream-части цепочки;
-  - повторить runtime-проверку после восстановления Docker daemon и поднятия локального стека;
-  - проверить поведение `search-service` для `movie-view`, когда фильм еще не проиндексирован или отсутствует в Elasticsearch;
-  - подтвердить на runtime обработку `movie-view` в `analytics-service` уже на живом ClickHouse;
-  - после этого повторить runtime-проверку полной цепочки `movie-service -> search-service -> analytics-service`.
+- Runtime-проверка цепочки теперь подтверждена дальше прежнего:
+  - Docker daemon восстановлен, минимальный стек поднят и проблемные сервисы пересобраны;
+  - `movie-service` подтверждает публикацию `movie-view` в topic `movie-views`;
+  - `search-service` получает `movie-view`, видит `404 Not Found` по отсутствующему документу и корректно логирует soft-skip без retry/DLQ;
+  - `analytics-service` успешно стартует, создает таблицы и сохраняет событие просмотра;
+  - в ClickHouse подтверждена запись в `analytics.movie_views` для `movie_runtime_chain`.
+- Новый текущий blocker уже не в downstream:
+  - `views` в API `movie-service` остается `0`, хотя событие в Kafka публикуется и аналитика получает просмотр;
+  - локализован дефект гидратации `domain.Movie` в `services/movie-service/internal/movie/repository/postgres_movie_repository.go`: чтения из Postgres теряли сохраненный `views`;
+  - локальная правка этого дефекта уже внесена и подтверждена тестами, но live-проверка еще не выполнена, потому что `movie-service` не был пересобран после последней правки;
+  - документ `movie_runtime_chain` в Elasticsearch по-прежнему отсутствует, поэтому `search-service` пока только корректно пропускает `movie-view`, но не обновляет индекс.
+- Четкий checkpoint для новой сессии:
+  - пересобрать только `movie-service`: `docker compose build movie-service`;
+  - перезапустить `movie-service` и повторить `GET /api/v1/movies/movie_runtime_chain`;
+  - проверить, что `views` вырос в ответе `GET /api/v1/movies/:id` и в списке `GET /api/v1/movies`;
+  - если `views` подтвердится на runtime, перейти к следующему пункту плана: решить, должен ли `search-service` создавать документ фильма при `movie-view` или индекс должен предварительно наполняться отдельным событием.
 
 Файлы, измененные в этой сессии:
 
@@ -75,13 +79,14 @@
 - `docker-compose config --quiet` ранее проходил, но остается предупреждение про устаревшее поле `version`.
 - Jaeger на полном `docker-compose up -d` может конфликтовать по порту `9411` с контейнером `ardan-starter-cluster-control-plane`; для smoke использовался минимальный стек без monitoring.
 - Порт `8080` ранее был занят процессом `/Users/kahanaalita/.Trash/concurrency-limiter/server`; процесс был остановлен.
-- В текущей сессии `docker ps` не удалось использовать, потому что Docker daemon недоступен на `unix:///Users/kahanaalita/.docker/run/docker.sock`.
+- Docker daemon в текущей сессии был восстановлен; минимальный runtime-стек поднят и использовался для live-проверки.
 - Elasticsearch сначала не успел стать healthy, но затем перешел в `healthy`; после этого `search-service` и `api-gateway` были дозапущены.
 - Обычные `curl` без escalated sandbox могут давать ложный `connection refused`; проверять локальные сервисы лучше тем же способом, которым запускались предыдущие health checks.
 - Worktree остается сильно грязным, включая много сторонних `M/D/??`; не откатывать и не трогать несвязанные изменения.
 - При runtime-проверке `movie-service` выявлен неблокирующий warning: Redis cache path не умеет маршалить `*domain.Movie`.
 - Для продолжения `Задачи 2.2` локально поднимались `search-service`, `analytics-service` и `auth-service`.
 - Во время runtime-проверки `kafka` один раз падал на stale ZooKeeper registration (`NodeExists` для `/brokers/ids/1`); перезапуск `zookeeper` и `kafka` восстановил стек.
+- Последняя локальная правка перед паузой: `PostgresMovieRepository` в `movie-service` теперь восстанавливает `views` при чтении; точечные тесты `repository` и `service` прошли через локальный `GOCACHE`.
 
 ### Проверки, выполненные при сверке и первой волне работ
 
@@ -425,7 +430,7 @@
 
 **Критерий готовности:** регистрация через gateway приводит к доступному `/api/v1/users/profile`.
 
-### Задача 2.2. Проверить `movie-service -> search-service -> analytics-service` — в работе, blocker сместился в downstream
+### Задача 2.2. Проверить `movie-service -> search-service -> analytics-service` — в работе, основной runtime blocker сместился в `movie-service` views/read-model
 
 **Файлы:**
 - `services/movie-service/internal/movie/transport/kafka/movie_events.go`
@@ -437,14 +442,20 @@
 
 - [x] Убедиться, что topic `movie-views` используется одинаково во всех сервисах.
 - [x] Проверить, что movie-service публикует событие просмотра.
-- [ ] Проверить, что search-service обновляет индекс по `movie-views` в реальном runtime.
+- [x] Проверить, что search-service корректно обрабатывает `movie-views` в реальном runtime.
 - [x] Проверить, что search-service поддерживает `movie_rating_updated`.
 - [x] Проверить, что analytics-service принимает текущий payload `movie-views` на уровне обработчика.
+- [x] Подтвердить запись `movie-view` в ClickHouse на живом runtime.
 - [ ] Добавить E2E или integration smoke на просмотр фильма, если текущий `smoke_flow` не покрывает эту цепочку.
 
 **Текущий статус:**
 
 - Локально исправлен контракт `movie-view`: `movie-service` теперь публикует актуальный `views`, а не только `movie_id`.
+- `search-service` локально и на runtime подтвержден на soft-skip сценарии: если документа фильма нет в Elasticsearch, `movie-view` не валит consumer и не уходит в DLQ.
+- `analytics-service` локально и на runtime подтвержден на успешной обработке `movie-view`:
+  - таблицы ClickHouse создаются на старте;
+  - nullable sorting key убран из `ORDER BY`;
+  - `ip_address` хранится как `String`, поэтому реальный payload больше не валит insert.
 - Добавлен встроенный migrator `movie-service`, который создает `movies` и `movie_actors`; он вызывается на старте сервиса.
 - После правок прошли:
   - `go test ./services/movie-service/internal/movie/repository -run 'TestMigrator' -count=1`
@@ -452,17 +463,30 @@
   - `go test ./services/movie-service/internal/movie/transport/kafka -count=1`
   - `go test ./services/movie-service/internal/movie/transport/http -count=1`
   - `go test ./services/movie-service/... -run '^$'`
+  - `go test ./services/search-service/internal/search/transport/kafka -count=1`
+  - `go test ./services/analytics-service/internal/analytics/transport/kafka -count=1`
+  - `cd shared && go test ./pkg/messaging -count=1`
+  - `go test ./services/analytics-service/internal/analytics/repository -count=1`
 - Подтверждено runtime:
   - `GET /api/v1/movies` в `movie-service` возвращает `200`;
   - `GET /api/v1/movies/:id` возвращает `200`;
   - после `GET /api/v1/movies/movie_runtime_chain` значение `views` в Postgres увеличивается до `1`;
   - `movie-service` публикует событие в topic `movie-views`.
-- Текущий blocker уже не в `movie-service`, а в downstream:
-  - `search-service` получает `movie-view`, но не может обновить метрики: `movie metrics update error: 404 Not Found`;
-  - `analytics-service` получает `movie-view`, но не может записать событие: `Table analytics.movie_views does not exist`;
-  - DLQ для `movie-views` не подтвержден: попытка отправки в `movie-views.dlq` падает с `Unknown Topic Or Partition`.
+- Дополнительно подтверждено на runtime:
+  - `search-service` получает `movie-view`, видит `404 Not Found` и корректно логирует `Skipping movie view metrics update for missing search document`;
+  - `analytics-service` успешно обрабатывает `movie-view`;
+  - в ClickHouse появляется запись в `analytics.movie_views` для `movie_runtime_chain`.
+- Новый текущий blocker:
+  - `views` в ответах `movie-service` все еще остается `0`, хотя просмотр доходит до Kafka и ClickHouse;
+  - локализован дефект в `services/movie-service/internal/movie/repository/postgres_movie_repository.go`: чтение из Postgres собирало `domain.Movie` через `NewMovie(...)` и теряло сохраненный `views`;
+  - локальная правка уже внесена, но live-проверка еще не выполнена, потому что `movie-service` нужно пересобрать на новом коде.
+- Следующий шаг:
+  - пересобрать `movie-service`;
+  - повторить `GET /api/v1/movies/movie_runtime_chain`;
+  - проверить отражение `views` в API;
+  - затем решить отдельный оставшийся gap: должен ли search index создаваться до `movie-view` через upstream-событие или нужен upsert при обработке просмотра.
 
-**Критерий готовности:** просмотр фильма обновляет связанные runtime-представления без ошибок в search и analytics.
+**Критерий готовности:** просмотр фильма обновляет `views` в API `movie-service`, публикуется в Kafka, не ломает `search-service` и сохраняется в `analytics-service`.
 
 ### Задача 2.3. Проверить `actor-service -> search-service` через `actor-updates` — частично выполнено
 

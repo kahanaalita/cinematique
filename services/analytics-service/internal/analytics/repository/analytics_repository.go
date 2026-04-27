@@ -72,7 +72,20 @@ func NewAnalyticsRepository(db clickhouse.Conn) AnalyticsRepository {
 
 // InitializeTables создает необходимые таблицы ClickHouse
 func (r *analyticsRepository) InitializeTables(ctx context.Context) error {
-	queries := []string{
+	queries := analyticsTableQueries()
+
+	for _, query := range queries {
+		if err := r.db.Exec(ctx, query); err != nil {
+			return fmt.Errorf("failed to execute table creation query: %w", err)
+		}
+	}
+
+	logger.GetLogger().Info("ClickHouse tables initialized successfully")
+	return nil
+}
+
+func analyticsTableQueries() []string {
+	return []string{
 		`CREATE TABLE IF NOT EXISTS movie_views (
 			event_id String,
 			user_id Nullable(String),
@@ -82,7 +95,7 @@ func (r *analyticsRepository) InitializeTables(ctx context.Context) error {
 			completed UInt8,
 			quality String,
 			device_type String,
-			ip_address IPv4,
+			ip_address String,
 			user_agent String,
 			date Date MATERIALIZED toDate(timestamp)
 		) ENGINE = MergeTree()
@@ -98,7 +111,7 @@ func (r *analyticsRepository) InitializeTables(ctx context.Context) error {
 			results UInt32,
 			clicked Nullable(String),
 			timestamp DateTime64(3),
-			ip_address IPv4,
+			ip_address String,
 			user_agent String,
 			date Date MATERIALIZED toDate(timestamp)
 		) ENGINE = MergeTree()
@@ -112,7 +125,7 @@ func (r *analyticsRepository) InitializeTables(ctx context.Context) error {
 			session_id String,
 			event_type String,
 			timestamp DateTime64(3),
-			ip_address IPv4,
+			ip_address String,
 			user_agent String,
 			referrer Nullable(String),
 			page Nullable(String),
@@ -131,13 +144,13 @@ func (r *analyticsRepository) InitializeTables(ctx context.Context) error {
 			content_id String,
 			event_type String,
 			timestamp DateTime64(3),
-			ip_address IPv4,
+			ip_address String,
 			user_agent String,
 			algorithm Nullable(String),
 			date Date MATERIALIZED toDate(timestamp)
 		) ENGINE = MergeTree()
 		PARTITION BY toYYYYMM(timestamp)
-		ORDER BY (user_id, content_id, timestamp, event_id)
+		ORDER BY (ifNull(user_id, ''), content_id, timestamp, event_id)
 		TTL timestamp + toIntervalDay(60)`,
 
 		`CREATE TABLE IF NOT EXISTS rating_events (
@@ -147,7 +160,7 @@ func (r *analyticsRepository) InitializeTables(ctx context.Context) error {
 			rating Decimal(3,1),
 			previous_rating Nullable(Decimal(3,1)),
 			timestamp DateTime64(3),
-			ip_address IPv4,
+			ip_address String,
 			user_agent String,
 			date Date MATERIALIZED toDate(timestamp)
 		) ENGINE = MergeTree()
@@ -161,12 +174,12 @@ func (r *analyticsRepository) InitializeTables(ctx context.Context) error {
 			movie_id String,
 			event_type String,
 			timestamp DateTime64(3),
-			ip_address IPv4,
+			ip_address String,
 			user_agent String,
 			date Date MATERIALIZED toDate(timestamp)
 		) ENGINE = MergeTree()
 		PARTITION BY toYYYYMM(timestamp)
-		ORDER BY (user_id, movie_id, timestamp, event_id)
+		ORDER BY (ifNull(user_id, ''), movie_id, timestamp, event_id)
 		TTL timestamp + toIntervalDay(365)`,
 
 		`CREATE TABLE IF NOT EXISTS reports (
@@ -186,15 +199,6 @@ func (r *analyticsRepository) InitializeTables(ctx context.Context) error {
 		ORDER BY report_id
 		TTL expires_at`,
 	}
-
-	for _, query := range queries {
-		if err := r.db.Exec(ctx, query); err != nil {
-			return fmt.Errorf("failed to execute table creation query: %w", err)
-		}
-	}
-
-	logger.GetLogger().Info("ClickHouse tables initialized successfully")
-	return nil
 }
 
 // StoreMovieView сохраняет событие просмотра фильма

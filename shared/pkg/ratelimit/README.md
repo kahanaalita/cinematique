@@ -275,7 +275,7 @@ RATE_LIMIT_WINDOW=60s
 
 - ✅ Gin Framework
 - ✅ Redis 6.0+
-- ✅ Go 1.21+
+- ✅ Go 1.23.0
 - ✅ Kubernetes
 - ✅ Docker
 

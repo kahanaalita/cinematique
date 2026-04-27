@@ -349,7 +349,7 @@ router.Use(authMiddleware.RequireAuth())
 ## 🤝 Совместимость
 
 - ✅ Gin Framework v1.9+
-- ✅ Go 1.21+
+- ✅ Go 1.23.0
 - ✅ Kubernetes
 - ✅ Docker
 

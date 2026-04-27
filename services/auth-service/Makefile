@@ -62,7 +62,7 @@ docker-test:
 	docker run --rm \
 		-v "$(PWD)":/app \
 		-w /app \
-		golang:1.21-alpine \
+		golang:1.23.0-alpine \
 		sh -c "go mod download && go test -v ./..."
 
 # Clean build artifacts

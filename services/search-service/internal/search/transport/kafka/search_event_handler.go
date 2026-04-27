@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 
 	"cinematique/services/search-service/internal/search/domain"
@@ -200,6 +201,13 @@ func (h *SearchEventHandler) handleMovieViewIncrement(ctx context.Context, event
 	}
 
 	if err := h.searchService.UpdateMovieMetrics(ctx, event.MovieID, views, nil); err != nil {
+		if isMissingIndexedMovieError(err) {
+			logger.GetLogger().Warn("Skipping movie view metrics update for missing search document",
+				zap.Error(err),
+				zap.String("movie_id", event.MovieID),
+				zap.String("event_id", event.EventID))
+			return nil
+		}
 		return fmt.Errorf("failed to update movie views: %w", err)
 	}
 
@@ -462,4 +470,12 @@ func (h *SearchEventHandler) extractRating(data map[string]interface{}) *float64
 		return &rating
 	}
 	return nil
+}
+
+func isMissingIndexedMovieError(err error) bool {
+	if err == nil {
+		return false
+	}
+
+	return strings.Contains(err.Error(), "404 Not Found")
 }

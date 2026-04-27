@@ -55,7 +55,7 @@ func TestValidateExpiredToken(t *testing.T) {
 
 // TestValidateAudience проверяет валидацию audience
 func TestValidateAudience(t *testing.T) {
-	t.Skip("Requires implementation")
+	t.Skip("Требуется реальный Keycloak token validation flow для проверки audience")
 
 	config := Config{
 		ServerURL: "http://localhost:8080",
@@ -77,7 +77,7 @@ func TestValidateAudience(t *testing.T) {
 
 // TestValidateIssuer проверяет валидацию issuer
 func TestValidateIssuer(t *testing.T) {
-	t.Skip("Requires implementation")
+	t.Skip("Требуется реальный Keycloak token validation flow для проверки issuer")
 
 	config := Config{
 		ServerURL: "http://localhost:8080",

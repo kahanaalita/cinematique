@@ -1,7 +1,7 @@
 # Multi-stage build для actor-service
 
 # Stage 1: Builder
-FROM golang:1.25.3-alpine AS builder
+FROM golang:1.23.0-alpine AS builder
 
 WORKDIR /app
 

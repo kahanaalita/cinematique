@@ -47,6 +47,7 @@ type MockSearchService struct {
 	indexedActors  map[string]*domain.ActorItem
 	updatedViews   map[string]int
 	updatedRatings map[string]float64
+	updateErr      error
 }
 
 func NewMockSearchService() *MockSearchService {
@@ -85,6 +86,9 @@ func (m *MockSearchService) IndexActor(ctx context.Context, actor *domain.ActorI
 }
 
 func (m *MockSearchService) UpdateMovieMetrics(ctx context.Context, movieID string, views *int, rating *float64) error {
+	if m.updateErr != nil {
+		return m.updateErr
+	}
 	if views != nil {
 		m.updatedViews[movieID] = *views
 	}
@@ -251,6 +255,25 @@ func TestKafkaConsumerIntegration_WithMovieViewsTopic(t *testing.T) {
 	err := mockConsumer.SimulateMessage(ctx, "movie-views", "movie-runtime-2", []byte(viewEvent))
 	assert.NoError(t, err)
 	assert.Equal(t, 42, mockSearchService.updatedViews["movie-runtime-2"])
+}
+
+func TestKafkaConsumerIntegration_WithMovieViewsTopic_MissingMovieDocument(t *testing.T) {
+	mockSearchService := NewMockSearchService()
+	mockSearchService.updateErr = fmt.Errorf("movie metrics update error: 404 Not Found")
+	handler := NewSearchEventHandler(mockSearchService)
+	mockConsumer := NewMockConsumer()
+	handler.RegisterHandlers(mockConsumer)
+
+	ctx := context.Background()
+	viewEvent := `{
+		"type": "movie-view",
+		"movie_id": "movie-runtime-missing",
+		"views": 42,
+		"timestamp": "2026-04-16T12:00:00Z"
+	}`
+
+	err := mockConsumer.SimulateMessage(ctx, "movie-views", "movie-runtime-missing", []byte(viewEvent))
+	assert.NoError(t, err)
 }
 
 func TestKafkaConsumerIntegration_WithMovieRatingUpdate(t *testing.T) {

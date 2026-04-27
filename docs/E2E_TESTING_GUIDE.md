@@ -64,7 +64,7 @@ docker-compose down
 ### Обязательно:
 - Docker 20.10+
 - Docker Compose 2.0+
-- Go 1.21+
+- Go 1.23.0
 - 8GB RAM минимум
 - 20GB свободного места на диске
 

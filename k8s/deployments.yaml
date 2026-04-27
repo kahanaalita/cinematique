@@ -28,15 +28,66 @@ spec:
         - containerPort: 8081
           protocol: TCP
         env:
-        - name: CONFIG_PATH
-          value: "/etc/config/config.yaml"
-        - name: SECRETS_PATH
-          value: "/etc/secrets"
-        volumeMounts:
-        - name: config-volume
-          mountPath: /etc/config
-        - name: secrets-volume
-          mountPath: /etc/secrets
+        - name: HTTP_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: user-service-config
+              key: service.port
+        - name: DB_HOST
+          valueFrom:
+            configMapKeyRef:
+              name: user-service-config
+              key: database.host
+        - name: DB_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: user-service-config
+              key: database.port
+        - name: DB_NAME
+          valueFrom:
+            configMapKeyRef:
+              name: user-service-config
+              key: database.name
+        - name: DB_USER
+          valueFrom:
+            secretKeyRef:
+              name: cinematique-secrets
+              key: database.username
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: user-service-secrets
+              key: database.password
+        - name: REDIS_HOST
+          valueFrom:
+            configMapKeyRef:
+              name: cinematique-config
+              key: redis.host
+        - name: REDIS_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: cinematique-config
+              key: redis.port
+        - name: REDIS_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: cinematique-secrets
+              key: redis.password
+        - name: KAFKA_BROKERS
+          valueFrom:
+            configMapKeyRef:
+              name: cinematique-config
+              key: kafka.bootstrap
+        - name: JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: user-service-secrets
+              key: jwt.secret
+        - name: MONITORING_ENABLED
+          valueFrom:
+            configMapKeyRef:
+              name: cinematique-config
+              key: metrics.enabled
         resources:
           requests:
             cpu: 100m
@@ -56,13 +107,6 @@ spec:
             port: 8081
           initialDelaySeconds: 5
           periodSeconds: 5
-      volumes:
-      - name: config-volume
-        configMap:
-          name: user-service-config
-      - name: secrets-volume
-        secret:
-          secretName: user-service-secrets
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -94,15 +138,66 @@ spec:
         - containerPort: 8082
           protocol: TCP
         env:
-        - name: CONFIG_PATH
-          value: "/etc/config/config.yaml"
-        - name: SECRETS_PATH
-          value: "/etc/secrets"
-        volumeMounts:
-        - name: config-volume
-          mountPath: /etc/config
-        - name: secrets-volume
-          mountPath: /etc/secrets
+        - name: HTTP_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: auth-service-config
+              key: service.port
+        - name: DB_HOST
+          valueFrom:
+            configMapKeyRef:
+              name: auth-service-config
+              key: database.host
+        - name: DB_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: auth-service-config
+              key: database.port
+        - name: DB_NAME
+          valueFrom:
+            configMapKeyRef:
+              name: auth-service-config
+              key: database.name
+        - name: DB_USER
+          valueFrom:
+            secretKeyRef:
+              name: cinematique-secrets
+              key: database.username
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: auth-service-secrets
+              key: database.password
+        - name: KAFKA_BROKERS
+          valueFrom:
+            configMapKeyRef:
+              name: cinematique-config
+              key: kafka.bootstrap
+        - name: JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: auth-service-secrets
+              key: jwt.secret
+        - name: KEYCLOAK_URL
+          valueFrom:
+            configMapKeyRef:
+              name: auth-service-config
+              key: keycloak.url
+        - name: KEYCLOAK_REALM
+          valueFrom:
+            configMapKeyRef:
+              name: auth-service-config
+              key: keycloak.realm
+        - name: KEYCLOAK_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: auth-service-secrets
+              key: keycloak.client.secret
+        - name: MONITORING_ENABLED
+          valueFrom:
+            configMapKeyRef:
+              name: cinematique-config
+              key: metrics.enabled
         resources:
           requests:
             cpu: 100m
@@ -112,23 +207,16 @@ spec:
             memory: 512Mi
         livenessProbe:
           httpGet:
-            path: /health
+            path: /api/v1/health
             port: 8082
           initialDelaySeconds: 30
           periodSeconds: 10
         readinessProbe:
           httpGet:
-            path: /ready
+            path: /api/v1/ready
             port: 8082
           initialDelaySeconds: 5
           periodSeconds: 5
-      volumes:
-      - name: config-volume
-        configMap:
-          name: auth-service-config
-      - name: secrets-volume
-        secret:
-          secretName: auth-service-secrets
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -160,15 +248,75 @@ spec:
         - containerPort: 8083
           protocol: TCP
         env:
-        - name: CONFIG_PATH
-          value: "/etc/config/config.yaml"
-        - name: SECRETS_PATH
-          value: "/etc/secrets"
-        volumeMounts:
-        - name: config-volume
-          mountPath: /etc/config
-        - name: secrets-volume
-          mountPath: /etc/secrets
+        - name: HTTP_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: movie-service-config
+              key: service.port
+        - name: DB_HOST
+          valueFrom:
+            configMapKeyRef:
+              name: movie-service-config
+              key: database.host
+        - name: DB_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: movie-service-config
+              key: database.port
+        - name: DB_NAME
+          valueFrom:
+            configMapKeyRef:
+              name: movie-service-config
+              key: database.name
+        - name: DB_USER
+          valueFrom:
+            secretKeyRef:
+              name: cinematique-secrets
+              key: database.username
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: movie-service-secrets
+              key: database.password
+        - name: REDIS_HOST
+          valueFrom:
+            configMapKeyRef:
+              name: cinematique-config
+              key: redis.host
+        - name: REDIS_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: cinematique-config
+              key: redis.port
+        - name: REDIS_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: cinematique-secrets
+              key: redis.password
+        - name: KAFKA_BROKERS
+          valueFrom:
+            configMapKeyRef:
+              name: cinematique-config
+              key: kafka.bootstrap
+        - name: JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: cinematique-secrets
+              key: jwt.secret
+        - name: MONITORING_ENABLED
+          valueFrom:
+            configMapKeyRef:
+              name: cinematique-config
+              key: metrics.enabled
+        - name: LOG_LEVEL
+          valueFrom:
+            configMapKeyRef:
+              name: cinematique-config
+              key: log.level
+        - name: LOG_FORMAT
+          value: "json"
+        - name: ENVIRONMENT
+          value: "production"
         resources:
           requests:
             cpu: 200m
@@ -188,13 +336,6 @@ spec:
             port: 8083
           initialDelaySeconds: 5
           periodSeconds: 5
-      volumes:
-      - name: config-volume
-        configMap:
-          name: movie-service-config
-      - name: secrets-volume
-        secret:
-          secretName: movie-service-secrets
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -226,15 +367,75 @@ spec:
         - containerPort: 8084
           protocol: TCP
         env:
-        - name: CONFIG_PATH
-          value: "/etc/config/config.yaml"
-        - name: SECRETS_PATH
-          value: "/etc/secrets"
-        volumeMounts:
-        - name: config-volume
-          mountPath: /etc/config
-        - name: secrets-volume
-          mountPath: /etc/secrets
+        - name: HTTP_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: actor-service-config
+              key: service.port
+        - name: DB_HOST
+          valueFrom:
+            configMapKeyRef:
+              name: actor-service-config
+              key: database.host
+        - name: DB_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: actor-service-config
+              key: database.port
+        - name: DB_NAME
+          valueFrom:
+            configMapKeyRef:
+              name: actor-service-config
+              key: database.name
+        - name: DB_USER
+          valueFrom:
+            secretKeyRef:
+              name: cinematique-secrets
+              key: database.username
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: actor-service-secrets
+              key: database.password
+        - name: REDIS_HOST
+          valueFrom:
+            configMapKeyRef:
+              name: cinematique-config
+              key: redis.host
+        - name: REDIS_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: cinematique-config
+              key: redis.port
+        - name: REDIS_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: cinematique-secrets
+              key: redis.password
+        - name: KAFKA_BROKERS
+          valueFrom:
+            configMapKeyRef:
+              name: cinematique-config
+              key: kafka.bootstrap
+        - name: JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: cinematique-secrets
+              key: jwt.secret
+        - name: MONITORING_ENABLED
+          valueFrom:
+            configMapKeyRef:
+              name: cinematique-config
+              key: metrics.enabled
+        - name: LOG_LEVEL
+          valueFrom:
+            configMapKeyRef:
+              name: cinematique-config
+              key: log.level
+        - name: LOG_FORMAT
+          value: "json"
+        - name: ENVIRONMENT
+          value: "production"
         resources:
           requests:
             cpu: 200m
@@ -254,13 +455,6 @@ spec:
             port: 8084
           initialDelaySeconds: 5
           periodSeconds: 5
-      volumes:
-      - name: config-volume
-        configMap:
-          name: actor-service-config
-      - name: secrets-volume
-        secret:
-          secretName: actor-service-secrets
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -292,15 +486,61 @@ spec:
         - containerPort: 8085
           protocol: TCP
         env:
-        - name: CONFIG_PATH
-          value: "/etc/config/config.yaml"
-        - name: SECRETS_PATH
-          value: "/etc/secrets"
-        volumeMounts:
-        - name: config-volume
-          mountPath: /etc/config
-        - name: secrets-volume
-          mountPath: /etc/secrets
+        - name: HTTP_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: search-service-config
+              key: service.port
+        - name: DB_HOST
+          valueFrom:
+            configMapKeyRef:
+              name: search-service-config
+              key: elasticsearch.host
+        - name: DB_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: search-service-config
+              key: elasticsearch.port
+        - name: DB_USER
+          valueFrom:
+            configMapKeyRef:
+              name: search-service-config
+              key: elasticsearch.username
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: search-service-secrets
+              key: elasticsearch.password
+        - name: REDIS_HOST
+          valueFrom:
+            configMapKeyRef:
+              name: cinematique-config
+              key: redis.host
+        - name: REDIS_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: cinematique-config
+              key: redis.port
+        - name: REDIS_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: cinematique-secrets
+              key: redis.password
+        - name: KAFKA_BROKERS
+          valueFrom:
+            configMapKeyRef:
+              name: cinematique-config
+              key: kafka.bootstrap
+        - name: JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: cinematique-secrets
+              key: jwt.secret
+        - name: MONITORING_ENABLED
+          valueFrom:
+            configMapKeyRef:
+              name: cinematique-config
+              key: metrics.enabled
         resources:
           requests:
             cpu: 300m
@@ -320,13 +560,6 @@ spec:
             port: 8085
           initialDelaySeconds: 5
           periodSeconds: 5
-      volumes:
-      - name: config-volume
-        configMap:
-          name: search-service-config
-      - name: secrets-volume
-        secret:
-          secretName: search-service-secrets
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -358,15 +591,61 @@ spec:
         - containerPort: 8086
           protocol: TCP
         env:
-        - name: CONFIG_PATH
-          value: "/etc/config/config.yaml"
-        - name: SECRETS_PATH
-          value: "/etc/secrets"
-        volumeMounts:
-        - name: config-volume
-          mountPath: /etc/config
-        - name: secrets-volume
-          mountPath: /etc/secrets
+        - name: HTTP_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: analytics-service-config
+              key: service.port
+        - name: CLICKHOUSE_HOST
+          valueFrom:
+            configMapKeyRef:
+              name: analytics-service-config
+              key: clickhouse.address
+        - name: CLICKHOUSE_DATABASE
+          valueFrom:
+            configMapKeyRef:
+              name: analytics-service-config
+              key: clickhouse.database
+        - name: CLICKHOUSE_USERNAME
+          valueFrom:
+            configMapKeyRef:
+              name: analytics-service-config
+              key: clickhouse.username
+        - name: CLICKHOUSE_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: analytics-service-secrets
+              key: clickhouse.password
+        - name: REDIS_HOST
+          valueFrom:
+            configMapKeyRef:
+              name: cinematique-config
+              key: redis.host
+        - name: REDIS_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: cinematique-config
+              key: redis.port
+        - name: REDIS_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: cinematique-secrets
+              key: redis.password
+        - name: KAFKA_BROKERS
+          valueFrom:
+            configMapKeyRef:
+              name: cinematique-config
+              key: kafka.bootstrap
+        - name: JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: cinematique-secrets
+              key: jwt.secret
+        - name: MONITORING_ENABLED
+          valueFrom:
+            configMapKeyRef:
+              name: cinematique-config
+              key: metrics.enabled
         resources:
           requests:
             cpu: 500m
@@ -386,13 +665,6 @@ spec:
             port: 8086
           initialDelaySeconds: 5
           periodSeconds: 5
-      volumes:
-      - name: config-volume
-        configMap:
-          name: analytics-service-config
-      - name: secrets-volume
-        secret:
-          secretName: analytics-service-secrets
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -424,15 +696,51 @@ spec:
         - containerPort: 8087
           protocol: TCP
         env:
-        - name: CONFIG_PATH
-          value: "/etc/config/config.yaml"
-        - name: SECRETS_PATH
-          value: "/etc/secrets"
-        volumeMounts:
-        - name: config-volume
-          mountPath: /etc/config
-        - name: secrets-volume
-          mountPath: /etc/secrets
+        - name: HTTP_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: content-service-config
+              key: service.port
+        - name: DB_HOST
+          valueFrom:
+            configMapKeyRef:
+              name: content-service-config
+              key: database.host
+        - name: DB_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: content-service-config
+              key: database.port
+        - name: DB_NAME
+          valueFrom:
+            configMapKeyRef:
+              name: content-service-config
+              key: database.name
+        - name: DB_USER
+          valueFrom:
+            secretKeyRef:
+              name: cinematique-secrets
+              key: database.username
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: content-service-secrets
+              key: database.password
+        - name: KAFKA_BROKERS
+          valueFrom:
+            configMapKeyRef:
+              name: cinematique-config
+              key: kafka.bootstrap
+        - name: JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: cinematique-secrets
+              key: jwt.secret
+        - name: MONITORING_ENABLED
+          valueFrom:
+            configMapKeyRef:
+              name: cinematique-config
+              key: metrics.enabled
         resources:
           requests:
             cpu: 200m
@@ -452,13 +760,6 @@ spec:
             port: 8087
           initialDelaySeconds: 5
           periodSeconds: 5
-      volumes:
-      - name: config-volume
-        configMap:
-          name: content-service-config
-      - name: secrets-volume
-        secret:
-          secretName: content-service-secrets
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -490,15 +791,43 @@ spec:
         - containerPort: 8080
           protocol: TCP
         env:
-        - name: CONFIG_PATH
-          value: "/etc/config/config.yaml"
-        - name: SECRETS_PATH
-          value: "/etc/secrets"
-        volumeMounts:
-        - name: config-volume
-          mountPath: /etc/config
-        - name: secrets-volume
-          mountPath: /etc/secrets
+        - name: HTTP_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: api-gateway-config
+              key: service.port
+        - name: REDIS_HOST
+          valueFrom:
+            configMapKeyRef:
+              name: cinematique-config
+              key: redis.host
+        - name: REDIS_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: cinematique-config
+              key: redis.port
+        - name: REDIS_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: api-gateway-secrets
+              key: rate.limit.redis.password
+        - name: KAFKA_BROKERS
+          valueFrom:
+            configMapKeyRef:
+              name: cinematique-config
+              key: kafka.bootstrap
+        - name: JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: api-gateway-secrets
+              key: jwt.secret
+        - name: MONITORING_ENABLED
+          valueFrom:
+            configMapKeyRef:
+              name: api-gateway-config
+              key: metrics.enabled
+        - name: ENVIRONMENT
+          value: "production"
         resources:
           requests:
             cpu: 200m
@@ -518,10 +847,3 @@ spec:
             port: 8080
           initialDelaySeconds: 5
           periodSeconds: 5
-      volumes:
-      - name: config-volume
-        configMap:
-          name: api-gateway-config
-      - name: secrets-volume
-        secret:
-          secretName: api-gateway-secrets

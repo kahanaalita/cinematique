@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -268,6 +269,18 @@ func TestAnalyticsRepository_StoreMovieView(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestAnalyticsTableQueries_DoNotUseNullableColumnsInSortingKey(t *testing.T) {
+	queries := analyticsTableQueries()
+	joined := strings.Join(queries, "\n")
+
+	assert.NotContains(t, joined, "ORDER BY (user_id, content_id, timestamp, event_id)")
+	assert.NotContains(t, joined, "ORDER BY (user_id, movie_id, timestamp, event_id)")
+	assert.Contains(t, joined, "ORDER BY (ifNull(user_id, ''), content_id, timestamp, event_id)")
+	assert.Contains(t, joined, "ORDER BY (ifNull(user_id, ''), movie_id, timestamp, event_id)")
+	assert.NotContains(t, joined, "ip_address IPv4")
+	assert.Contains(t, joined, "ip_address String")
 }
 
 func TestAnalyticsRepository_StoreMovieSearch(t *testing.T) {

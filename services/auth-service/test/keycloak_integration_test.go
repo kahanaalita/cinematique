@@ -90,7 +90,7 @@ func TestKeycloakVsLocalAuth(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			t.Skip("Requires implementation")
+			t.Skip("Требуется поднятый Keycloak и полноценный auth flow для проверки маршрутизации токенов")
 			// TODO: Реализовать логику выбора
 		})
 	}
@@ -98,7 +98,7 @@ func TestKeycloakVsLocalAuth(t *testing.T) {
 
 // TestKeycloakFallback проверяет fallback на локальную аутентификацию
 func TestKeycloakFallback(t *testing.T) {
-	t.Skip("Requires implementation")
+	t.Skip("Требуется полноценный auth service с fallback-сценарием и поднятым Keycloak")
 
 	// Сценарий: Keycloak недоступен, должен использоваться fallback
 	config := keycloak.Config{
@@ -172,7 +172,7 @@ func TestKeycloakRoleMapping(t *testing.T) {
 
 // TestValidateKeycloakToken проверяет новый метод в AuthService
 func TestValidateKeycloakToken(t *testing.T) {
-	t.Skip("Requires AuthService implementation")
+	t.Skip("Требуется полноценная интеграционная конфигурация AuthService с Keycloak")
 
 	// TODO: Тест нового метода ValidateKeycloakToken в AuthService
 	var authService *auth.AuthService

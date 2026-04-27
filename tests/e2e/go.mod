@@ -1,3 +1,3 @@
 module cinematique/tests/e2e
 
-go 1.21
+go 1.23.0

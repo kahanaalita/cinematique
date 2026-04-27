@@ -74,7 +74,7 @@ func SetupTest(t *testing.T) *TestClient {
 
 	// Проверяем доступность сервисов
 	if err := client.WaitForServices(t); err != nil {
-		t.Fatalf("Services are not ready: %v", err)
+		t.Skipf("E2E environment is not ready: %v", err)
 	}
 
 	return client

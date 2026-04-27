@@ -166,6 +166,19 @@ func TestMovieRepository_GetByID(t *testing.T) {
 	}
 }
 
+func TestHydrateMovie_RestoresViews(t *testing.T) {
+	releaseDate := time.Date(1994, time.July, 6, 0, 0, 0, 0, time.UTC)
+
+	movie, err := hydrateMovie("movie1", "Forrest Gump", "Drama", 142, 8.8, 1, releaseDate, 3)
+	if err != nil {
+		t.Fatalf("Expected no error hydrating movie, got %v", err)
+	}
+
+	if movie.Views() != 3 {
+		t.Fatalf("Expected views 3, got %d", movie.Views())
+	}
+}
+
 func TestMovieRepository_GetByID_NotFound(t *testing.T) {
 	repo := NewMockMovieRepository()
 

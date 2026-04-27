@@ -32,17 +32,17 @@ spec:
           valueFrom:
             configMapKeyRef:
               name: movie-service-config
-              key: db.host
+              key: database.host
         - name: DB_PORT
           valueFrom:
             configMapKeyRef:
               name: movie-service-config
-              key: db.port
+              key: database.port
         - name: DB_USER
           valueFrom:
             secretKeyRef:
-              name: movie-service-secrets
-              key: db.user
+              name: cinematique-secrets
+              key: database.username
       
       containers:
       - name: migrate

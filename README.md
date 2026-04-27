@@ -2,7 +2,7 @@
 
 > Современная микросервисная архитектура на Go с использованием Docker, Kubernetes и event-driven подхода
 
-[![Go Version](https://img.shields.io/badge/Go-1.21+-00ADD8?style=flat&logo=go)](https://golang.org)
+[![Go Version](https://img.shields.io/badge/Go-1.23.0-00ADD8?style=flat&logo=go)](https://golang.org)
 [![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=flat&logo=docker)](https://www.docker.com/)
 [![Kubernetes](https://img.shields.io/badge/Kubernetes-Ready-326CE5?style=flat&logo=kubernetes)](https://kubernetes.io/)
 
@@ -95,7 +95,7 @@ shared/pkg/
 ## 🛠️ Технологический стек
 
 ### Backend
-- **Go 1.21+** - основной язык
+- **Go 1.23.0** - основной язык
 - **Gin** - HTTP фреймворк
 - **pgx/v5** - нативный PostgreSQL драйвер
 - **database/sql** - стандартная библиотека для работы с БД
@@ -128,7 +128,7 @@ shared/pkg/
 
 - Docker 20.10+
 - Docker Compose 2.0+
-- Go 1.21+ (для локальной разработки)
+- Go 1.23.0 (для локальной разработки)
 
 ### Запуск всех сервисов
 

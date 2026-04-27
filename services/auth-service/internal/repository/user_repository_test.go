@@ -23,7 +23,13 @@ import (
 
 // setupTestDB создает тестовую базу данных с testcontainers
 func setupTestDB(t *testing.T) (*database.Database, func()) {
+	t.Helper()
 	ctx := context.Background()
+	defer func() {
+		if r := recover(); r != nil {
+			t.Skipf("Docker not available, skipping integration tests: %v", r)
+		}
+	}()
 
 	// Создаем PostgreSQL контейнер
 	postgresContainer, err := postgres.RunContainer(ctx,

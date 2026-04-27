@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"sync"
 	"testing"
 	"time"
 
@@ -12,6 +13,7 @@ import (
 // MockMovieRepository implements MovieRepository for testing
 type MockMovieServiceRepository struct {
 	movies map[string]*domain.Movie
+	mu     sync.RWMutex
 }
 
 func NewMockMovieServiceRepository() *MockMovieServiceRepository {
@@ -21,6 +23,9 @@ func NewMockMovieServiceRepository() *MockMovieServiceRepository {
 }
 
 func (r *MockMovieServiceRepository) Create(ctx context.Context, movie *domain.Movie) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
 	if _, exists := r.movies[movie.ID()]; exists {
 		return errors.New("movie already exists")
 	}
@@ -29,6 +34,9 @@ func (r *MockMovieServiceRepository) Create(ctx context.Context, movie *domain.M
 }
 
 func (r *MockMovieServiceRepository) GetByID(ctx context.Context, id string) (*domain.Movie, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
 	movie, exists := r.movies[id]
 	if !exists {
 		return nil, errors.New("movie not found")
@@ -37,6 +45,9 @@ func (r *MockMovieServiceRepository) GetByID(ctx context.Context, id string) (*d
 }
 
 func (r *MockMovieServiceRepository) Update(ctx context.Context, movie *domain.Movie) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
 	if _, exists := r.movies[movie.ID()]; !exists {
 		return errors.New("movie not found")
 	}
@@ -45,6 +56,9 @@ func (r *MockMovieServiceRepository) Update(ctx context.Context, movie *domain.M
 }
 
 func (r *MockMovieServiceRepository) Delete(ctx context.Context, id string) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
 	if _, exists := r.movies[id]; !exists {
 		return errors.New("movie not found")
 	}
@@ -53,6 +67,9 @@ func (r *MockMovieServiceRepository) Delete(ctx context.Context, id string) erro
 }
 
 func (r *MockMovieServiceRepository) List(ctx context.Context, filter *domain.MovieFilter, sortBy string, desc bool, page, pageSize int) ([]*domain.Movie, int, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
 	var movies []*domain.Movie
 	for _, movie := range r.movies {
 		movies = append(movies, movie)
@@ -61,6 +78,9 @@ func (r *MockMovieServiceRepository) List(ctx context.Context, filter *domain.Mo
 }
 
 func (r *MockMovieServiceRepository) Search(ctx context.Context, search *domain.MovieSearch) ([]*domain.Movie, int, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
 	var movies []*domain.Movie
 	for _, movie := range r.movies {
 		movies = append(movies, movie)
@@ -69,6 +89,9 @@ func (r *MockMovieServiceRepository) Search(ctx context.Context, search *domain.
 }
 
 func (r *MockMovieServiceRepository) GetByGenre(ctx context.Context, genre string, page, pageSize int) ([]*domain.Movie, int, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
 	var movies []*domain.Movie
 	for _, movie := range r.movies {
 		if movie.Genre() == genre {
@@ -79,6 +102,9 @@ func (r *MockMovieServiceRepository) GetByGenre(ctx context.Context, genre strin
 }
 
 func (r *MockMovieServiceRepository) GetByYear(ctx context.Context, year int, page, pageSize int) ([]*domain.Movie, int, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
 	var movies []*domain.Movie
 	for _, movie := range r.movies {
 		if movie.ReleaseDate().Year() == year {
@@ -89,6 +115,9 @@ func (r *MockMovieServiceRepository) GetByYear(ctx context.Context, year int, pa
 }
 
 func (r *MockMovieServiceRepository) GetPopular(ctx context.Context, limit int) ([]*domain.Movie, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
 	var movies []*domain.Movie
 	for _, movie := range r.movies {
 		movies = append(movies, movie)

@@ -2,6 +2,7 @@ package kafka
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -15,10 +16,14 @@ type stubAnalyticsService struct {
 	lastMovieView *domain.MovieViewEvent
 	lastFavorite  *domain.FavoriteEvent
 	lastRating    *domain.RatingEvent
+	movieViewErr  error
 }
 
 func (s *stubAnalyticsService) ProcessMovieView(ctx context.Context, event *domain.MovieViewEvent) error {
 	s.lastMovieView = event
+	if s.movieViewErr != nil {
+		return s.movieViewErr
+	}
 	return nil
 }
 
@@ -136,6 +141,19 @@ func TestAnalyticsEventHandler_HandleMovieViewsTopic(t *testing.T) {
 		assert.Equal(t, 120, svc.lastMovieView.Duration)
 		assert.True(t, svc.lastMovieView.Completed)
 	}
+}
+
+func TestAnalyticsEventHandler_HandleMovieViewsTopic_PropagatesServiceError(t *testing.T) {
+	svc := &stubAnalyticsService{movieViewErr: errors.New("clickhouse unavailable")}
+	handler := NewAnalyticsEventHandler(svc)
+
+	err := handler.handleMovieEvent(context.Background(), &messaging.Message{
+		Topic: "movie-views",
+		Key:   "movie-1",
+		Value: []byte(`{"type":"movie-view","movie_id":"movie-1","duration":120,"completed":true,"quality":"hd","device_type":"web","timestamp":"2026-04-16T12:00:00Z"}`),
+	})
+
+	assert.EqualError(t, err, "failed to process movie view event: clickhouse unavailable")
 }
 
 func TestAnalyticsEventHandler_HandleMovieCompletedEvent(t *testing.T) {
